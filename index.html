@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Proximity — Ahmedabad Student Services</title>
+  <meta name="description" content="Starting college in Ahmedabad? Find nearby places to stay, eat, study, travel, and take care of everyday needs with Proximity.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+  <!-- ============ INTRO / LANDING SCREEN ============ -->
+  <div id="introScreen">
+    <div class="intro-bg">
+      <div class="radar-ring r1"></div>
+      <div class="radar-ring r2"></div>
+      <div class="radar-ring r3"></div>
+    </div>
+
+    <div class="intro-content">
+      <div class="intro-eyebrow">
+        <span class="live-dot"></span> YOUR STUDENT CITY GUIDE <span class="eyebrow-sep">·</span>
+        <span class="city-badge">Ahmedabad</span>
+      </div>
+
+      <h1 class="intro-title">PROXIMITY<span>.</span></h1>
+      <div class="intro-tagline">Make the city feel like home.</div>
+
+      <p class="intro-desc">Starting college in Ahmedabad? Find a place to stay, grab a meal, study, get around, and
+        handle everyday needs—all on one map. Search around your campus or anywhere in the city, in your own words.</p>
+
+      <button id="enterAppBtn" class="btn-primary intro-cta">Explore →</button>
+    </div>
+  </div>
+
+  <div id="app">
+    <!-- ============ SIDEBAR ============ -->
+    <aside id="sidebar">
+      <div class="brand">
+        <div class="brand-eyebrow">YOUR NEW CITY <span class="city-badge">Ahmedabad</span></div>
+        <h1>Proximity</h1>
+        <div class="brand-tagline">Settle in. Find your way.</div>
+        <p>Discover places to stay, eat, study, travel, and take care of everyday needs—near your campus or across Ahmedabad.</p>
+      </div>
+
+      <div class="scroll">
+        <!-- Smart Natural-Language Search -->
+        <div class="nl-search-box" style="margin-top:18px;">
+          <div class="field-label">Smart Search <span class="ai-badge">ASK NATURALLY</span></div>
+          <div class="search-row">
+            <input type="text" id="nlInput" placeholder="e.g. cafes &amp; libraries within 10 min walk of CEPT"
+              autocomplete="off">
+            <button class="btn-primary" id="nlBtn">Go</button>
+          </div>
+          <div id="nlStatus" class="status-line"></div>
+          <div id="nlSuggestions" class="nl-suggestions" aria-live="polite" hidden></div>
+        </div>
+
+        <!-- Manual Location Search -->
+        <div class="nl-search-box" style="margin-top:12px;">
+          <div class="field-label">Manual Search</div>
+          <div class="field-label" style="margin-top:14px;">College / Location</div>
+          <div class="search-row">
+            <input type="text" id="searchInput" placeholder="e.g. LJ University, Navrangpura" autocomplete="off">
+            <button class="btn-primary" id="searchBtn">Go</button>
+          </div>
+          <div id="suggestBox" class="suggest-box" role="listbox" aria-label="Location suggestions" aria-live="polite"></div>
+          <div class="latlon-row">
+            <input type="text" id="latInput" placeholder="Latitude" inputmode="decimal" autocomplete="off">
+            <input type="text" id="lonInput" placeholder="Longitude" inputmode="decimal" autocomplete="off">
+            <button type="button" class="btn-ghost" id="latlonBtn">Set</button>
+            <button type="button" class="btn-ghost" id="latlonClearBtn" title="Clear the selected point and coordinate inputs" aria-label="Clear selected point and coordinates">Clear</button>
+          </div>
+          <div class="hint">Search is scoped to Ahmedabad. Or <b>click anywhere on the map</b>, or use your <b
+              id="liveLocBtn" style="cursor:pointer;text-decoration:underline;">live location</b>.</div>
+          <div id="searchStatus" class="status-line"></div>
+        </div>
+
+        <!-- Explore mode -->
+        <div class="section">
+          <div class="field-label">02 · Search Radius</div>
+          <div class="radius-display"><span id="radiusVal">2</span><span>km</span></div>
+          <input type="range" id="radiusSlider" min="0.5" max="15" step="0.5" value="2"
+            aria-label="Search radius in kilometers">
+          <div class="hint">Searches within this distance of your selected location. Drag to update the map boundary, then press Find Services.</div>
+
+          <div class="field-label" style="margin-top:16px;">Travel Mode (Routing)</div>
+          <div class="mode-toggle" id="travelModeToggle">
+            <button type="button" class="mode-btn active" data-mode="driving">Drive</button>
+            <button type="button" class="mode-btn" data-mode="walking">Walk</button>
+            <button type="button" class="mode-btn" data-mode="cycling">Cycle</button>
+          </div>
+        </div>
+
+        <!-- What do you need -->
+        <div class="section">
+          <div class="field-label">03 · What Do You Need? <span id="catCount" style="color:var(--signal)"></span></div>
+          <div class="chip-grid" id="chipGrid"></div>
+        </div>
+
+        <!-- Run -->
+        <button class="run-btn btn-primary" id="runBtn" disabled>Find Services</button>
+        <div id="runStatus" class="status-line"></div>
+
+        <!-- Spatial Analytics: Convenience Score & Density Grid -->
+        <div class="section" id="analyticsSection" style="display:none;">
+          <div class="results-header" style="margin-bottom:8px;">
+            <div class="field-label" style="margin:0;">Convenience Score</div>
+            <span class="score-tier-badge" id="scoreTier">—</span>
+          </div>
+          <div class="score-hero">
+            <span class="score-num" id="scoreVal">—</span>
+            <span class="score-max">/ 100</span>
+            <span class="score-meta" id="scoreMeta"></span>
+          </div>
+          <div id="scoreBars" class="score-bars"></div>
+          <div class="analytics-actions">
+            <button type="button" class="btn-ghost" id="toggleDensityBtn">Show Density Grid</button>
+          </div>
+          <div class="hint" id="analyticsStatus" style="margin-top:6px;"></div>
+        </div>
+
+        <!-- Results -->
+        <div class="section">
+          <div class="results-header">
+            <div class="field-label" style="margin:0;">04 · Results</div>
+            <div class="results-count" id="resultsCount"></div>
+          </div>
+          <div class="export-row" id="exportRow" style="display:none;">
+            <button type="button" class="btn-ghost" id="exportGeojsonBtn">Export GeoJSON</button>
+            <button type="button" class="btn-ghost" id="exportCsvBtn">Export CSV</button>
+          </div>
+          <div class="hint" style="margin-bottom:10px;">Choose a place to see its details and plan your route.</div>
+          <div id="resultsList">
+            <div class="empty-state">
+              <div class="glyph">◎</div>
+              Pick your college or area and find services<br>to see nearby options here.
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </aside>
+
+    <!-- ============ MAP ============ -->
+    <div id="mapWrap">
+      <button id="sidebarToggle" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+      <div id="map"></div>
+      <div id="cityTag">AHMEDABAD · INDIA</div>
+      <div class="coord-readout" id="coordReadout">
+        <span class="lbl">POINT</span>—
+      </div>
+      <div id="directionsPanel" class="directions-panel" style="display:none;">
+        <div class="dir-header">
+          <div>
+            <div class="dir-title" id="dirTitle">Directions</div>
+            <div class="dir-meta" id="dirMeta"></div>
+          </div>
+          <button type="button" class="dir-close" id="dirCloseBtn" aria-label="Close directions">×</button>
+        </div>
+        <div class="dir-actions">
+          <a id="dirGmapsLink" class="btn-ghost dir-gmaps" href="#" target="_blank" rel="noopener noreferrer">Open in
+            Google Maps ↗</a>
+        </div>
+      </div>
+      <div id="metroDetailsPanel" class="metro-details-panel" style="display:none;" role="dialog" aria-labelledby="metroPanelTitle">
+        <div class="metro-panel-header" id="metroPanelDragHandle" title="Drag to move; resize from the lower-right corner">
+          <div>
+            <div id="metroPanelTitle" class="metro-panel-title">Metro details</div>
+            <div id="metroPanelMeta" class="metro-panel-meta">Stations and adjacent stops</div>
+          </div>
+          <button type="button" class="dir-close" id="metroPanelCloseBtn" aria-label="Close metro details">×</button>
+        </div>
+        <div id="metroStationContext" class="metro-station-context" aria-live="polite"></div>
+        <div id="metroStationGroups" class="metro-station-groups"></div>
+        <button type="button" class="metro-panel-resize-handle" id="metroPanelResizeHandle"
+          aria-label="Resize metro details panel" title="Drag to resize; use arrow keys when focused"></button>
+      </div>
+      <div class="map-legend" id="mapLegend"></div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+  <script src="https://unpkg.com/@turf/turf@6/turf.min.js"></script>
+
+  <script src="script.js"></script>
+</body>
+
+</html>
