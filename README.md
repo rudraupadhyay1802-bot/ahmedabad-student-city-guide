@@ -13,11 +13,12 @@ A web map that helps students new to Ahmedabad find places to stay, eat, study, 
 - View metro station details
 - Export results as GeoJSON or CSV
 
-## Live page and local backend
+## Live page limitations
 
-The live page is static. It queries OpenStreetMap (Overpass and Nominatim) directly and routes with OSRM.
-
-These features need the backend running (see below): Smart Search in plain language, the Convenience Score, the density grid, and walking or cycling routing through the backend.
+> [!NOTE]
+> The live page has no hosted backend, so **Smart Search** (plain-language search), the **Convenience Score** and the **density grid** do not work there. Route directions are for driving only. To use these features, [run the project locally](#run-locally).
+>
+> Map search on the live page queries OpenStreetMap directly, so it depends on those public services being available.
 
 ## Tech stack
 
